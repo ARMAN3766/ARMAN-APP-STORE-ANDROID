@@ -149,3 +149,45 @@ s = s.replace("versionCode = 14", "versionCode = 15", 1)
 s = s.replace('versionName = "0.9.3"', 'versionName = "0.9.4"', 1)
 p.write_text(s)
 print("Applied v0.9.4 download recovery, install-queue safety, and version patch")
+
+
+# Match the requested five-tab store structure: Home / Games / Apps / Tools / Account.
+p = r / "app/src/main/java/com/arman/appstore/ui/Shell.kt"
+s = p.read_text()
+old_nav = """                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                    NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, icon = { Icon(Icons.Filled.Home, null) }, label = { Text(tr("হোম", "Home")) })
+                    NavigationBarItem(selected = tab == 1, onClick = { tab = 1 }, icon = { Icon(Icons.Filled.PlayArrow, null) }, label = { Text(tr("অ্যাপস", "Apps")) })
+                    NavigationBarItem(selected = tab == 2, onClick = { page = "updates" }, icon = { Icon(Icons.Filled.Refresh, null) }, label = { Text(tr("আপডেট", "Updates")) })
+                    NavigationBarItem(selected = tab == 3, onClick = { page = "downloads" }, icon = { Icon(Icons.Filled.PlayArrow, null) }, label = { Text(tr("ডাউনলোড", "Downloads")) })
+                    NavigationBarItem(selected = tab == 4, onClick = { page = "more" }, icon = { Icon(Icons.Filled.Menu, null) }, label = { Text(tr("আরও", "More")) })
+                }"""
+new_nav = """                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                    NavigationBarItem(selected = tab == 0 && page == null, onClick = { page = null; tab = 0 }, icon = { Icon(Icons.Filled.Home, null) }, label = { Text(tr("হোম", "Home")) })
+                    NavigationBarItem(selected = tab == 1 && page == null, onClick = { page = null; tab = 1 }, icon = { Icon(Icons.Filled.PlayArrow, null) }, label = { Text(tr("গেমস", "Games")) })
+                    NavigationBarItem(selected = tab == 2 && page == null, onClick = { page = null; tab = 2 }, icon = { Icon(Icons.Filled.Apps, null) }, label = { Text(tr("অ্যাপস", "Apps")) })
+                    NavigationBarItem(selected = page == "tools", onClick = { page = "tools" }, icon = { Icon(Icons.Filled.Build, null) }, label = { Text(tr("টুলস", "Tools")) })
+                    NavigationBarItem(selected = page == "account" || (tab == 4 && page == null), onClick = { page = if (vm.session == null) "login" else "account"; tab = 4 }, icon = { Icon(Icons.Filled.Person, null) }, label = { Text(tr("অ্যাকাউন্ট", "Account")) })
+                }"""
+if old_nav in s:
+    s = s.replace(old_nav, new_nav, 1)
+elif "label = { Text(tr(\"গেমস\", \"Games\")) }" not in s:
+    raise SystemExit("Expected bottom navigation block missing")
+old_tabs = """                when (tab) {
+                    0 -> HomeTab(vm, onOpen = open, onSearch = { page = "search" }, onApps = { tab = 1 })
+                    1 -> StoreTab(vm, false, open)
+                    4 -> MorePage(vm, { page = it }, { tab = 0 })
+                    else -> StoreTab(vm, false, open)
+                }"""
+new_tabs = """                when (tab) {
+                    0 -> HomeTab(vm, onOpen = open, onSearch = { page = "search" }, onApps = { page = null; tab = 2 })
+                    1 -> StoreTab(vm, true, open)
+                    2 -> StoreTab(vm, false, open)
+                    else -> HomeTab(vm, onOpen = open, onSearch = { page = "search" }, onApps = { page = null; tab = 2 })
+                }"""
+if old_tabs in s:
+    s = s.replace(old_tabs, new_tabs, 1)
+# Route the Tools tab to the existing utility/settings hub.
+route_anchor = '        page == "more" -> MorePage(vm, { page = it }, back)'
+if route_anchor in s and 'page == "tools" -> MorePage' not in s:
+    s = s.replace(route_anchor, route_anchor + '\n        page == "tools" -> MorePage(vm, { page = it }, back)', 1)
+p.write_text(s)

@@ -99,3 +99,53 @@ s = s.replace("        pump()\n    }\n\n    /** Called by DownloadReceiver", "  
 # Do not lose READY APK on install handoff failure; state is persisted after every result.
 p.write_text(s)
 print("Applied persistent download-task recovery patch")
+
+from pathlib import Path
+import sys
+r = Path(sys.argv[1])
+# Patch task persistence and reconciliation.
+p = r / "app/src/main/java/com/arman/appstore/data/DownloadCenter.kt"
+s = p.read_text()
+# Keep the persisted task snapshot current after state transitions in poll().
+needle = "        pump()\n    }\n\n    /** Called by DownloadReceiver"
+if needle in s:
+    s = s.replace(needle, "        persistTasks()\n        pump()\n    }\n\n    /** Called by DownloadReceiver", 1)
+p.write_text(s)
+
+# Preserve an APK in the install queue if Android refuses to start the installer.
+p = r / "app/src/main/java/com/arman/appstore/data/Downloads.kt"
+s = p.read_text()
+old = """        s.remove(p)
+        save(ctx, s)
+        val v = PackageTools.verifyApk(ctx, File(p), null)
+        if (!v.ok) { File(p).delete(); return false }
+        return try { Installer.install(ctx, File(p), v.pkg); true } catch (e: Exception) { false }"""
+new = """        val file = File(p)
+        val v = PackageTools.verifyApk(ctx, file, null)
+        if (!v.ok) {
+            file.delete()
+            s.remove(p)
+            save(ctx, s)
+            return false
+        }
+        return try {
+            Installer.install(ctx, file, v.pkg)
+            s.remove(p)
+            save(ctx, s)
+            true
+        } catch (e: Exception) {
+            // Keep the verified APK queued so the user can retry from the app.
+            false
+        }"""
+if old not in s: raise SystemExit("InstallQueue anchor missing")
+p.write_text(s.replace(old, new, 1))
+
+# Bump the app version without changing its application ID or signing setup.
+p = r / "app/build.gradle.kts"
+s = p.read_text()
+if "versionCode = 14" not in s or 'versionName = "0.9.3"' not in s:
+    raise SystemExit("Expected 0.9.3 version anchors missing")
+s = s.replace("versionCode = 14", "versionCode = 15", 1)
+s = s.replace('versionName = "0.9.3"', 'versionName = "0.9.4"', 1)
+p.write_text(s)
+print("Applied v0.9.4 download recovery, install-queue safety, and version patch")

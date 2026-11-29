@@ -1,4 +1,4 @@
-name: Build Debug APK
+name: Build and publish ARMAN APP STORE
 
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Unpack project.zip
+      - name: Unpack original Android project
         id: p
         run: |
           mkdir -p work
@@ -31,9 +31,24 @@ jobs:
           F=$(find work -name settings.gradle.kts | head -1)
           echo "dir=$(dirname "$F")" >> "$GITHUB_OUTPUT"
 
-      - name: Build debug APK
+      - name: Apply ARMAN APP STORE 0.9.2 features
+        run: python3 scripts/patch_android_project.py "${{ steps.p.outputs.dir }}"
+
+      - name: Build debug APK with the original signing key
         working-directory: ${{ steps.p.outputs.dir }}
-        run: gradle assembleDebug --stacktrace
+        run: gradle clean assembleDebug --stacktrace
+
+      - name: Verify APK signature and package identity
+        working-directory: ${{ steps.p.outputs.dir }}
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          "$AAPT" dump badging "$APK" | head -1
+          grep -q 'applicationId = "com.arman.appstore"' app/build.gradle.kts
+          grep -q 'versionCode = 13' app/build.gradle.kts
+          grep -q 'versionName = "0.9.2"' app/build.gradle.kts
 
       - name: Prepare release file
         id: rel

@@ -31,6 +31,18 @@ jobs:
           F=$(find work -name settings.gradle.kts | head -1)
           echo "dir=$(dirname "$F")" >> "$GITHUB_OUTPUT"
 
+      - name: Inspect download implementation before reliability patch
+        working-directory: ${{ steps.p.outputs.dir }}
+        run: |
+          echo '=== DOWNLOAD RELATED FILES ==='
+          find app/src/main -type f | grep -Ei 'download|worker|service|repository|viewmodel' || true
+          echo '=== DOWNLOAD IMPLEMENTATION REFERENCES ==='
+          grep -RniE 'DownloadManager|enqueue\(|CoroutineWorker|WorkManager|HttpURLConnection|OkHttp|downloadTo|downloadFile|Range|Content-Range|TaskState|bytesWritten|RandomAccessFile|FileOutputStream' app/src/main --include='*.kt' --include='*.xml' | head -260 || true
+          echo '=== MANIFEST ==='
+          sed -n '1,240p' app/src/main/AndroidManifest.xml
+          echo '=== DOWNLOAD SOURCE FILES ==='
+          find app/src/main -type f -name '*.kt' -print0 | xargs -0 grep -lEi 'DownloadManager|CoroutineWorker|WorkManager|HttpURLConnection|TaskState|downloadFile|Content-Range' | while read f; do echo "--- $f"; sed -n '1,280p' "$f"; done
+
       - name: Apply ARMAN APP STORE 0.9.2 base update
         run: python3 scripts/patch_android_project.py "${{ steps.p.outputs.dir }}"
 

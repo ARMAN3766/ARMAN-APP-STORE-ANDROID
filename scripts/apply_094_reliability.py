@@ -191,3 +191,11 @@ route_anchor = '        page == "more" -> MorePage(vm, { page = it }, back)'
 if route_anchor in s and 'page == "tools" -> MorePage' not in s:
     s = s.replace(route_anchor, route_anchor + '\n        page == "tools" -> MorePage(vm, { page = it }, back)', 1)
 p.write_text(s)
+
+# Ensure Material icon imports used by the redesigned bottom navigation exist.
+p = r / "app/src/main/java/com/arman/appstore/ui/Shell.kt"
+s = p.read_text()
+for imp in ["import androidx.compose.material.icons.filled.Apps", "import androidx.compose.material.icons.filled.Build"]:
+    if imp not in s:
+        s = s.replace("import androidx.compose.material.icons.filled.Home", "import androidx.compose.material.icons.filled.Home\n" + imp, 1)
+p.write_text(s)

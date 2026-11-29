@@ -28,7 +28,7 @@ new='''                NavigationBar(containerColor = MaterialTheme.colorScheme.
                     NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, icon = { Icon(Icons.Filled.Home, null) }, label = { Text(tr("হোম", "Home")) })
                     NavigationBarItem(selected = tab == 1, onClick = { tab = 1 }, icon = { Icon(Icons.Filled.PlayArrow, null) }, label = { Text(tr("অ্যাপস", "Apps")) })
                     NavigationBarItem(selected = tab == 2, onClick = { page = "updates" }, icon = { Icon(Icons.Filled.Refresh, null) }, label = { Text(tr("আপডেট", "Updates")) })
-                    NavigationBarItem(selected = tab == 3, onClick = { page = "downloads" }, icon = { Icon(Icons.Filled.GetApp, null) }, label = { Text(tr("ডাউনলোড", "Downloads")) })
+                    NavigationBarItem(selected = tab == 3, onClick = { page = "downloads" }, icon = { Icon(Icons.Filled.PlayArrow, null) }, label = { Text(tr("ডাউনলোড", "Downloads")) })
                     NavigationBarItem(selected = tab == 4, onClick = { page = "more" }, icon = { Icon(Icons.Filled.Menu, null) }, label = { Text(tr("আরও", "More")) })
                 }'''
 if old not in s: raise SystemExit('nav block missing')

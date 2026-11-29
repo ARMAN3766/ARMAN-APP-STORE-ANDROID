@@ -31,8 +31,11 @@ jobs:
           F=$(find work -name settings.gradle.kts | head -1)
           echo "dir=$(dirname "$F")" >> "$GITHUB_OUTPUT"
 
-      - name: Apply ARMAN APP STORE 0.9.2 features
+      - name: Apply ARMAN APP STORE 0.9.2 base update
         run: python3 scripts/patch_android_project.py "${{ steps.p.outputs.dir }}"
+
+      - name: Apply ARMAN APP STORE 0.9.3 visual redesign
+        run: python3 scripts/apply_093_design.py "${{ steps.p.outputs.dir }}"
 
       - name: Build debug APK with the original signing key
         working-directory: ${{ steps.p.outputs.dir }}
@@ -47,8 +50,8 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$APK"
           "$AAPT" dump badging "$APK" | head -1
           grep -q 'applicationId = "com.arman.appstore"' app/build.gradle.kts
-          grep -q 'versionCode = 13' app/build.gradle.kts
-          grep -q 'versionName = "0.9.2"' app/build.gradle.kts
+          grep -q 'versionCode = 14' app/build.gradle.kts
+          grep -q 'versionName = "0.9.3"' app/build.gradle.kts
 
       - name: Prepare release file
         id: rel

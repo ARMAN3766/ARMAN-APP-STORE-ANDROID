@@ -28,7 +28,7 @@ new='''                NavigationBar(containerColor = MaterialTheme.colorScheme.
                     NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, icon = { Icon(Icons.Filled.Home, null) }, label = { Text(tr("হোম", "Home")) })
                     NavigationBarItem(selected = tab == 1, onClick = { tab = 1 }, icon = { Icon(Icons.Filled.PlayArrow, null) }, label = { Text(tr("অ্যাপস", "Apps")) })
                     NavigationBarItem(selected = tab == 2, onClick = { page = "updates" }, icon = { Icon(Icons.Filled.Refresh, null) }, label = { Text(tr("আপডেট", "Updates")) })
-                    NavigationBarItem(selected = tab == 3, onClick = { page = "downloads" }, icon = { Icon(Icons.Filled.Download, null) }, label = { Text(tr("ডাউনলোড", "Downloads")) })
+                    NavigationBarItem(selected = tab == 3, onClick = { page = "downloads" }, icon = { Icon(Icons.Filled.ArrowDownward, null) }, label = { Text(tr("ডাউনলোড", "Downloads")) })
                     NavigationBarItem(selected = tab == 4, onClick = { page = "more" }, icon = { Icon(Icons.Filled.Menu, null) }, label = { Text(tr("আরও", "More")) })
                 }'''
 if old not in s: raise SystemExit('nav block missing')
@@ -60,7 +60,7 @@ s=s.replace('''                    onBell = { page = "notifications" },
                     onAvatar = { page = if (vm.session == null) "login" else "account" }''',1)
 s=s.replace('val back: () -> Unit = { page = "home" }','val back: () -> Unit = { page = "home"; if (tab == 4) tab = 0 }',1)
 s=s.replace('private fun TopBar(vm: StoreViewModel, onBell: () -> Unit, onAvatar: () -> Unit)', 'private fun TopBar(vm: StoreViewModel, onBell: () -> Unit, onSearch: () -> Unit, onAvatar: () -> Unit)',1)
-s=s.replace('import androidx.compose.material.icons.filled.Home','import androidx.compose.material.icons.filled.Home\nimport androidx.compose.material.icons.filled.Download\nimport androidx.compose.material.icons.filled.Menu\nimport androidx.compose.material.icons.filled.Refresh',1)
+s=s.replace('import androidx.compose.material.icons.filled.Home','import androidx.compose.material.icons.filled.Home\nimport androidx.compose.material.icons.filled.Menu\nimport androidx.compose.material.icons.filled.Refresh',1)
 (r/p).write_text(s)
 p='app/src/main/java/com/arman/appstore/ui/Shell.kt'
 s=(r/p).read_text()
